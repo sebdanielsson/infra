@@ -11,7 +11,7 @@
 services:
   ultrafeeder:
     container_name: ultrafeeder
-    image: ghcr.io/sdr-enthusiasts/docker-adsb-ultrafeeder:latest-build-1001
+    image: ghcr.io/sdr-enthusiasts/docker-adsb-ultrafeeder:latest-build-1002
     networks:
       - adsb
     ports:
