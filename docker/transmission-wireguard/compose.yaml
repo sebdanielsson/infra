@@ -92,14 +92,14 @@ services:
       # The local admin, for when Pocket ID is down. The password is
       # PIECEMEAL_ADMIN_PASSWORD in .env.sops, next to its hash.
       - PIECEMEAL_ADMIN_PASSWORD_HASH=${PIECEMEAL_ADMIN_PASSWORD_HASH:-}
-      # Pocket ID client "piecemeal", restricted to the admin group, with the
+      # Pocket ID client "piecemeal", restricted to the piecemeal group, with the
       # callback https://piecemeal.risk-bee.ts.net/api/piecemeal/v1/auth/oidc/callback.
       - PIECEMEAL_OIDC_ISSUER=https://auth.hogwarts.zone
       - PIECEMEAL_OIDC_CLIENT_ID=273c8824-bb8b-4c3c-a370-1389ef1bf24e
       - PIECEMEAL_OIDC_CLIENT_SECRET=${PIECEMEAL_OIDC_CLIENT_SECRET:-}
       - PIECEMEAL_OIDC_NAME=Pocket ID
-      - PIECEMEAL_OIDC_ALLOWED_GROUPS=admin
-      - PIECEMEAL_OIDC_ADMIN_GROUPS=admin
+      - PIECEMEAL_OIDC_ALLOWED_GROUPS=piecemeal
+      - PIECEMEAL_OIDC_ADMIN_GROUPS=piecemeal
     volumes:
       # SSD: database and piece completion.
       - piecemeal_data:/data

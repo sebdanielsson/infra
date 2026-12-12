@@ -32,7 +32,10 @@ services:
       - ARCANE_OIDC_ISSUER_URL=https://auth.hogwarts.zone
       - ARCANE_OIDC_SCOPES=openid email profile groups
       - ARCANE_OIDC_GROUPS_CLAIM=groups
-      - 'ARCANE_OIDC_ROLE_MAPPINGS=[{"claimValue":"admin","roleId":"role_admin"}]'
+      - 'ARCANE_OIDC_ROLE_MAPPINGS=[{"claimValue":"arcane","roleId":"role_admin"}]'
+      - ARCANE_OIDC_PROVIDER_NAME=Pocket ID
+      # Pocket ID v3 serves its logo publicly here (v2 used /api/application-images/logo).
+      - ARCANE_OIDC_PROVIDER_LOGO_URL=https://auth.hogwarts.zone/api/application-assets/logo
       # Runner for the GitOps pre-deploy hooks (sops decryption). Leave the
       # runner image empty on each sync so this default applies; Renovate
       # bumps it via the custom manager in .github/renovate.json.
