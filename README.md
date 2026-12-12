@@ -1,6 +1,6 @@
 # infra
 
-This repository contains Ansible playbooks, Docker Compose configurations, and Terraform configurations for managing infrastructure across multiple environments.
+This repository contains Ansible playbooks, Docker Compose configurations, and OpenTofu configurations for managing infrastructure across multiple environments.
 
 ## Prerequisites
 
@@ -125,17 +125,19 @@ cd docker/jellyfin
 docker compose up -d
 ```
 
-## Terraform
+## OpenTofu
 
-The `terraform/` directory contains Terraform configurations for cloud infrastructure, primarily Cloudflare DNS management.
+The `tofu/` directory holds one [OpenTofu](https://opentofu.org) root module per system, for example `tofu/cloudflare/`. Each has its own provider, credentials and local state (`*.tfstate` is gitignored), so a plan for one system never needs the credentials of another. Add a new system as a new directory next to the existing ones.
 
-### Initialize and Apply
+- `tofu/cloudflare/`: Cloudflare Zero Trust Access applications. No state exists for it yet, and it doesn't validate against the current provider.
+
+Use `tofu`, not `terraform`. Renovate looks providers up on the OpenTofu registry.
 
 ```sh
-cd terraform
-terraform init
-terraform plan
-terraform apply
+cd tofu/cloudflare
+tofu init
+tofu plan
+tofu apply
 ```
 
 ## Development and Testing
