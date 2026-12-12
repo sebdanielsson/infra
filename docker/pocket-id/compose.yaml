@@ -18,6 +18,9 @@ services:
       - APP_URL=${APP_URL}
       - ENCRYPTION_KEY=${ENCRYPTION_KEY}
       - MAXMIND_LICENSE_KEY=${MAXMIND_LICENSE_KEY}
+      # Sign-in lasts 7 days instead of the default 1 day (minutes). Being
+      # an env var, it also locks the field in the UI.
+      - SESSION_DURATION=10080
     # The image ships no curl, so the previous string-form check ran as
     # `sh -c "curl -f ..."` and failed with "curl: not found" on every
     # probe, leaving the container permanently unhealthy. Use the
