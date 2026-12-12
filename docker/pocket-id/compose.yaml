@@ -2,16 +2,18 @@
 services:
   app:
     container_name: pocket-id
-    image: ghcr.io/pocket-id/pocket-id:v2.19
+    image: ghcr.io/pocket-id/pocket-id:v3.0
     networks:
       - proxy
     ports:
       - 1411:1411
+    # v3 runs as 65532:65532 and never re-owns files, so pocket-id_data
+    # must be owned by 65532 (chowned from 1000 at the v3 upgrade).
+    # /app/cache holds GeoLite2 and default avatars; it needs no backup.
     volumes:
       - pocket-id_data:/app/data
+      - pocket-id_cache:/app/cache
     environment:
-      - PUID=1000
-      - PGID=1000
       - TRUST_PROXY=true
       - APP_URL=${APP_URL}
       - ENCRYPTION_KEY=${ENCRYPTION_KEY}
@@ -51,3 +53,5 @@ volumes:
   pocket-id_data:
     name: pocket-id_data
     external: true
+  pocket-id_cache:
+    name: pocket-id_cache
