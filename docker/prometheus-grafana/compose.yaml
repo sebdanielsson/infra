@@ -7,7 +7,7 @@
 services:
   prometheus:
     container_name: prometheus
-    image: prom/prometheus:v3.16.0
+    image: prom/prometheus:v3.17.0
     networks:
       - prometheus
     # Resolve the flightradar targets through Tailscale's MagicDNS directly.
