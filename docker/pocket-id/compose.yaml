@@ -2,7 +2,7 @@
 services:
   app:
     container_name: pocket-id
-    image: ghcr.io/pocket-id/pocket-id:v3.0
+    image: ghcr.io/pocket-id/pocket-id:v3.1
     networks:
       - proxy
     ports:
