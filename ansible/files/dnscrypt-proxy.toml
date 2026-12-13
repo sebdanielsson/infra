@@ -1,0 +1,54 @@
+# Managed by Ansible (infra repo): ansible/files/dnscrypt-proxy.toml.
+#
+# DNS-over-HTTPS forwarder behind dnsmasq. It replaced https-dns-proxy, whose
+# libcurl is built on mbedTLS and so has no post-quantum key exchange. This is
+# a Go program, and Go's TLS client offers X25519MLKEM768 by default, so do not
+# set tls_cipher_suite or anything else that touches the TLS config.
+#
+# dnsmasq forwards to 127.0.0.1#5300 (see the dhcp tasks in bpi-r4.yml) and
+# keeps answering the iCloud Private Relay and Firefox canary domains itself.
+
+listen_addresses = ['127.0.0.1:5300']
+max_clients = 250
+
+# Names from the signed public-resolvers list below. Both run DoH over IPv4.
+server_names = ['cloudflare', 'google']
+ipv4_servers = true
+ipv6_servers = false
+dnscrypt_servers = false
+doh_servers = true
+odoh_servers = false
+http3 = false
+
+# Fastest of a random pair of servers, per query.
+lb_strategy = 'p2'
+timeout = 5000
+keepalive = 30
+
+# Only used to resolve the list download and server names on cold start.
+bootstrap_resolvers = ['1.1.1.1:53', '8.8.8.8:53']
+ignore_system_dns = true
+# Wait up to a minute at boot for the WAN before giving up on the first fetch.
+netprobe_timeout = 60
+netprobe_address = '1.1.1.1:53'
+
+# dnsmasq caches too; this one mainly absorbs bursts after dnsmasq evictions.
+cache = true
+cache_size = 4096
+cache_min_ttl = 60
+cache_max_ttl = 86400
+cache_neg_min_ttl = 60
+cache_neg_max_ttl = 600
+
+log_level = 2
+use_syslog = true
+
+[sources.public-resolvers]
+urls = [
+  'https://raw.githubusercontent.com/DNSCrypt/dnscrypt-resolvers/master/v3/public-resolvers.md',
+  'https://download.dnscrypt.info/resolvers-list/v3/public-resolvers.md',
+]
+cache_file = '/etc/dnscrypt-proxy2/public-resolvers.md'
+minisign_key = 'RWQf6LRCGA9i53mlYecO4IzT51TGPpvWucNSCh1CBM0QTaLn73Y7GFO3'
+refresh_delay = 72
+prefix = ''
