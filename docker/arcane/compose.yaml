@@ -30,9 +30,9 @@ services:
       - ARCANE_OIDC_CLIENT_ID=${OIDC_CLIENT_ID}
       - ARCANE_OIDC_CLIENT_SECRET=${OIDC_CLIENT_SECRET}
       - ARCANE_OIDC_ISSUER_URL=https://auth.hogwarts.zone
-      - ARCANE_OIDC_SCOPES=openid email profile groups
-      - ARCANE_OIDC_GROUPS_CLAIM=groups
-      - 'ARCANE_OIDC_ROLE_MAPPINGS=[{"claimValue":"arcane","roleId":"role_admin"}]'
+      - ARCANE_OIDC_SCOPES=openid email profile client_groups
+      - ARCANE_OIDC_GROUPS_CLAIM=client_groups
+      - 'ARCANE_OIDC_ROLE_MAPPINGS=[{"claimValue":"arcane_admins","roleId":"role_admin"}]'
       - ARCANE_OIDC_PROVIDER_NAME=Pocket ID
       # Pocket ID v3 serves its logo publicly here (v2 used /api/application-images/logo).
       - ARCANE_OIDC_PROVIDER_LOGO_URL=https://auth.hogwarts.zone/api/application-assets/logo
