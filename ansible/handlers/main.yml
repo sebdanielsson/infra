@@ -58,3 +58,13 @@
   community.general.openwrt_init:
     name: uhttpd
     state: restarted
+
+- name: Restart dnscrypt-proxy
+  community.general.openwrt_init:
+    name: dnscrypt-proxy
+    state: restarted
+
+- name: Restart dnsmasq
+  community.general.openwrt_init:
+    name: dnsmasq
+    state: restarted

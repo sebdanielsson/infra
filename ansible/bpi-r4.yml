@@ -71,7 +71,8 @@
         name:
           - bash
           - luci-proto-wireguard
-          - luci-app-https-dns-proxy
+          # DoH forwarder behind dnsmasq (see the dnscrypt-proxy tasks below).
+          - dnscrypt-proxy2
           - luci-app-acme
           - acme-acmesh-dnsapi
           - tailscale
@@ -91,11 +92,78 @@
         state: absent
       notify: Restart uhttpd
 
-    - name: Enable and start service https-dns-proxy
+    # https-dns-proxy uses OpenWrt's libcurl, which is built on mbedTLS and has
+    # no post-quantum key exchange; dnscrypt-proxy (Go) negotiates
+    # X25519MLKEM768 with Cloudflare and Google. Remove the old proxy before
+    # touching dnsmasq, so its stop hook can't rewrite the servers afterwards.
+    - name: Remove https-dns-proxy
+      community.general.apk:
+        name:
+          - luci-app-https-dns-proxy
+          - https-dns-proxy
+        state: absent
+
+    - name: Remove leftover https-dns-proxy config
+      ansible.builtin.file:
+        path: /etc/config/https-dns-proxy
+        state: absent
+
+    - name: Configure dnscrypt-proxy
+      ansible.builtin.copy:
+        src: dnscrypt-proxy.toml
+        dest: /etc/dnscrypt-proxy2/dnscrypt-proxy.toml
+        owner: root
+        group: root
+        mode: '0600'
+      notify: Restart dnscrypt-proxy
+
+    # Runs after "Install packages" (state: latest), which would put the
+    # package's own init script back on an upgrade.
+    - name: Install dnscrypt-proxy init script with ML-KEM enabled
+      ansible.builtin.copy:
+        src: dnscrypt-proxy.init
+        dest: /etc/init.d/dnscrypt-proxy
+        owner: root
+        group: root
+        mode: '0755'
+      notify: Restart dnscrypt-proxy
+
+    - name: Enable and start service dnscrypt-proxy
       community.general.openwrt_init:
-        name: https-dns-proxy
+        name: dnscrypt-proxy
         enabled: true
         state: started
+
+    # The canary domains have no upstream, so dnsmasq answers NXDOMAIN: that
+    # turns off iCloud Private Relay and Firefox's own DoH on the LAN.
+    - name: Forward dnsmasq to dnscrypt-proxy only
+      ansible.builtin.shell: |
+        set -eu
+        want='/mask.icloud.com/ /mask-h2.icloud.com/ /use-application-dns.net/ 127.0.0.1#5300'
+        have=$(/sbin/uci -q get dhcp.@dnsmasq[0].server || true)
+        changed=
+        if [ "$have" != "$want" ]; then
+          /sbin/uci -q delete dhcp.@dnsmasq[0].server || true
+          for s in $want; do /sbin/uci add_list dhcp.@dnsmasq[0].server="$s"; done
+          changed=1
+        fi
+        if [ "$(/sbin/uci -q get dhcp.@dnsmasq[0].noresolv)" != "1" ]; then
+          /sbin/uci set dhcp.@dnsmasq[0].noresolv='1'
+          changed=1
+        fi
+        # Bookkeeping that https-dns-proxy left behind.
+        for o in doh_server doh_backup_server doh_backup_noresolv; do
+          if /sbin/uci -q get dhcp.@dnsmasq[0].$o >/dev/null; then
+            /sbin/uci delete dhcp.@dnsmasq[0].$o
+            changed=1
+          fi
+        done
+        [ -z "$changed" ] || echo "Updated dnsmasq upstreams"
+      register: dnsmasq_upstreams
+      changed_when: "'Updated dnsmasq upstreams' in dnsmasq_upstreams.stdout"
+      notify:
+        - UCI commit changes
+        - Restart dnsmasq
 
     - name: Enable and start service tailscale
       community.general.openwrt_init:
