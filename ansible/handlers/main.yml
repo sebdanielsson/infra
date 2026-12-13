@@ -59,6 +59,10 @@
     name: uhttpd
     state: restarted
 
+- name: Apply QUIC sysctl
+  ansible.builtin.command: sysctl -p /etc/sysctl.d/90-quic.conf
+  changed_when: true
+
 - name: Restart dnscrypt-proxy
   community.general.openwrt_init:
     name: dnscrypt-proxy

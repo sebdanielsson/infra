@@ -1,10 +1,14 @@
 #!/bin/sh /etc/rc.common
 # Managed by Ansible (infra repo): ansible/files/dnscrypt-proxy.init. The
-# package's init script plus GODEBUG=tlsmlkem=1.
+# package's init script, plus:
 #
-# OpenWrt builds dnscrypt-proxy2 with GO111MODULE=off, and Go gives such
-# GOPATH-mode builds the GODEBUG defaults of Go 1.20, which leave the hybrid
-# post-quantum X25519MLKEM768 key exchange off. Re-enable it.
+# - GODEBUG: OpenWrt builds dnscrypt-proxy2 with GO111MODULE=off, and Go gives
+#   GOPATH-mode builds the GODEBUG defaults of Go 1.20 (`go version -m` shows
+#   them). That turns off the hybrid post-quantum X25519MLKEM768 key exchange
+#   and turns back on 3DES, RSA key exchange, SHA-1 signatures and 1024-bit
+#   RSA in TLS. Restore the current Go defaults for TLS and X.509.
+# - It runs as the unprivileged dnscrypt user. It listens on port 5300, so it
+#   needs no capabilities; it writes only to /etc/dnscrypt-proxy2/cache.
 
 USE_PROCD=1
 
@@ -19,7 +23,9 @@ CONFIGFILE=/etc/dnscrypt-proxy2/dnscrypt-proxy.toml
 start_service() {
 	procd_open_instance
 	procd_set_param command "$PROG" -config "$CONFIGFILE"
-	procd_set_param env GODEBUG=tlsmlkem=1
+	procd_set_param env GODEBUG=tlsmlkem=1,tlssecpmlkem=1,tls3des=0,tlsrsakex=0,tls10server=0,tlssha1=0,tlsunsafeekm=0,rsa1024min=1,x509keypairleaf=1,x509negativeserial=0,x509rsacrt=1,x509sha256skid=1,x509usepolicies=1
+	procd_set_param user dnscrypt
+	procd_set_param group dnscrypt
 	procd_set_param file "$CONFIGFILE"
 	procd_set_param stdout 1
 	procd_set_param stderr 1

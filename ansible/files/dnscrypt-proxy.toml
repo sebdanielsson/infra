@@ -11,14 +11,17 @@
 listen_addresses = ['127.0.0.1:5300']
 max_clients = 250
 
-# Names from the signed public-resolvers list below. Both run DoH over IPv4.
-server_names = ['cloudflare', 'google']
+# Cloudflare from the [static] stamps at the end; Google by name from the
+# signed public-resolvers list. All DoH over IPv4.
+server_names = ['cloudflare-1', 'cloudflare-2', 'google']
 ipv4_servers = true
 ipv6_servers = false
 dnscrypt_servers = false
 doh_servers = true
 odoh_servers = false
-http3 = false
+# Switch to HTTP/3 (QUIC, UDP 443) once a server advertises it in Alt-Svc,
+# which both do; falls back to HTTP/2 if QUIC fails.
+http3 = true
 
 # Fastest of a random pair of servers, per query.
 lb_strategy = 'p2'
@@ -48,7 +51,19 @@ urls = [
   'https://raw.githubusercontent.com/DNSCrypt/dnscrypt-resolvers/master/v3/public-resolvers.md',
   'https://download.dnscrypt.info/resolvers-list/v3/public-resolvers.md',
 ]
-cache_file = '/etc/dnscrypt-proxy2/public-resolvers.md'
+# The only directory the dnscrypt user can write to.
+cache_file = '/etc/dnscrypt-proxy2/cache/public-resolvers.md'
 minisign_key = 'RWQf6LRCGA9i53mlYecO4IzT51TGPpvWucNSCh1CBM0QTaLn73Y7GFO3'
 refresh_delay = 72
 prefix = ''
+
+# The list's "cloudflare" entry includes dns.cloudflare.com stamps, and that
+# host refuses HTTP/3 (TLS handshake_failure over QUIC), so name
+# cloudflare-dns.com, which serves it. Same props as the list (DNSSEC, no
+# logs, no filter); no certificate hash, so certificate rotations can't break
+# them. The 1.0.0.1 stamp is byte for byte the list's own.
+[static]
+  [static.'cloudflare-1']
+  stamp = 'sdns://AgcAAAAAAAAABzEuMS4xLjEAEmNsb3VkZmxhcmUtZG5zLmNvbQovZG5zLXF1ZXJ5'
+  [static.'cloudflare-2']
+  stamp = 'sdns://AgcAAAAAAAAABzEuMC4wLjEAEmNsb3VkZmxhcmUtZG5zLmNvbQovZG5zLXF1ZXJ5'
