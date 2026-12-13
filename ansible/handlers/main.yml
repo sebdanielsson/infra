@@ -22,3 +22,39 @@
 - name: UCI commit changes
   ansible.builtin.command: uci commit
   changed_when: true
+
+# systemd refuses to restart a socket while its service is running, so stop the
+# service first. Both listen on the same topic and run in this order.
+- name: Stop cockpit.service
+  ansible.builtin.systemd:
+    name: cockpit.service
+    state: stopped
+    daemon_reload: true
+  listen: Restart cockpit
+
+- name: Restart cockpit.socket
+  ansible.builtin.systemd:
+    name: cockpit.socket
+    state: restarted
+  listen: Restart cockpit
+
+# Ansible usually reaches the host over the tailnet, so the restart drops its
+# connection: fire it without waiting, then wait until the host answers again.
+- name: Restart tailscaled
+  ansible.builtin.systemd:
+    name: tailscaled
+    state: restarted
+  async: 60
+  poll: 0
+  listen: Restart tailscaled
+
+- name: Wait for the host after the tailscaled restart
+  ansible.builtin.wait_for_connection:
+    delay: 5
+    timeout: 120
+  listen: Restart tailscaled
+
+- name: Restart uhttpd
+  community.general.openwrt_init:
+    name: uhttpd
+    state: restarted

@@ -76,8 +76,20 @@
           - acme-acmesh-dnsapi
           - tailscale
           - curl
+          # OpenSSL-backed TLS for uHTTPd (LuCI, netpause MCP): negotiates
+          # X25519MLKEM768, which the default mbedTLS variant can't.
+          - luci-ssl-openssl
         update_cache: true
         state: latest
+
+    - name: Remove mbedTLS-backed TLS for uHTTPd
+      community.general.apk:
+        name:
+          - luci-ssl
+          # The suffix is ustream-ssl's ABI version, part of the package name.
+          - libustream-mbedtls20201210
+        state: absent
+      notify: Restart uhttpd
 
     - name: Enable and start service https-dns-proxy
       community.general.openwrt_init:
