@@ -14,23 +14,38 @@
         key: "{{ lookup('env', 'SEBASTIAN_SSH_PUBLIC_KEY') }}"
         state: present
 
+    # The 049- prefix makes these sort before macOS's 100-macos.conf, whose
+    # crypto.conf would otherwise win and put classical ecdh-sha2-nistp256 first.
     - name: Copy sshd hardening config
       ansible.builtin.copy:
-        src: 49-sshd-hardening.conf
-        dest: /etc/ssh/sshd_config.d/49-sshd-hardening.conf
+        src: 049-sshd-hardening.conf
+        dest: /etc/ssh/sshd_config.d/049-sshd-hardening.conf
         owner: root
         group: wheel
         mode: "0644"
       become: true
+      tags: [ssh]
 
     - name: Copy ssh hardening config
       ansible.builtin.copy:
-        src: 49-ssh-hardening.conf
-        dest: /etc/ssh/ssh_config.d/49-ssh-hardening.conf
+        src: 049-ssh-hardening.conf
+        dest: /etc/ssh/ssh_config.d/049-ssh-hardening.conf
         owner: root
         group: wheel
         mode: "0644"
+        validate: /usr/bin/ssh -G -F %s localhost
       become: true
+      tags: [ssh]
+
+    - name: Remove old hardening configs that sorted after 100-macos.conf
+      ansible.builtin.file:
+        path: "{{ item }}"
+        state: absent
+      loop:
+        - /etc/ssh/sshd_config.d/49-sshd-hardening.conf
+        - /etc/ssh/ssh_config.d/49-ssh-hardening.conf
+      become: true
+      tags: [ssh]
 
     - name: Add Homebrew taps
       community.general.homebrew_tap:

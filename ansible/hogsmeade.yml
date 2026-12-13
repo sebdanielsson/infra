@@ -11,6 +11,53 @@
     - name: Import handlers
       ansible.builtin.import_tasks: handlers/main.yml
 
+  # Cockpit sits behind Caddy because cockpit-tls uses Debian's GnuTLS, built
+  # without leancrypto, so it can't negotiate X25519MLKEM768; Caddy can. These
+  # run before the roles so Cockpit frees port 9090 before Caddy binds it.
+  pre_tasks:
+    - name: Create cockpit.socket drop-in directory
+      ansible.builtin.file:
+        path: /etc/systemd/system/cockpit.socket.d
+        state: directory
+        owner: root
+        group: root
+        mode: '0755'
+      become: true
+
+    - name: Move Cockpit to localhost:9091
+      ansible.builtin.copy:
+        dest: /etc/systemd/system/cockpit.socket.d/listen.conf
+        content: |
+          [Socket]
+          ListenStream=
+          ListenStream=127.0.0.1:9091
+        owner: root
+        group: root
+        mode: '0644'
+      become: true
+      notify: Restart cockpit
+
+    - name: Make Cockpit trust Caddy's X-Forwarded-Proto
+      ansible.builtin.copy:
+        dest: /etc/cockpit/cockpit.conf
+        content: |
+          [WebService]
+          Origins = https://hogsmeade.risk-bee.ts.net:9090 wss://hogsmeade.risk-bee.ts.net:9090
+          ProtocolHeader = X-Forwarded-Proto
+        owner: root
+        group: root
+        mode: '0644'
+      become: true
+      notify: Restart cockpit
+
+    - name: Let Caddy fetch Tailscale certificates
+      ansible.builtin.lineinfile:
+        path: /etc/default/tailscaled
+        regexp: '^TS_PERMIT_CERT_UID='
+        line: TS_PERMIT_CERT_UID=caddy
+      become: true
+      notify: Restart tailscaled
+
   roles:
     - name: Install and configure Caddy
       role: sebdanielsson.xcaddy
@@ -36,6 +83,15 @@
 
           arcane.hogwarts.zone {
               reverse_proxy 127.0.0.1:3552
+          }
+
+          # Tailnet-only. The global acme_dns would send *.ts.net to Let's
+          # Encrypt, so ask tailscaled for the cert explicitly.
+          hogsmeade.risk-bee.ts.net:9090 {
+              tls {
+                  get_certificate tailscale
+              }
+              reverse_proxy 127.0.0.1:9091
           }
 
     - name: Install Docker
