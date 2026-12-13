@@ -112,7 +112,9 @@
     # it listens on an unprivileged port and writes only to its cache dir.
     - name: Create the dnscrypt user
       ansible.builtin.shell: |
-        set -eu
+        set -e
+        # Not -u: /lib/functions.sh reads IPKG_INSTROOT, which is unset outside
+        # image builds.
         . /lib/functions.sh
         if ! user_exists dnscrypt; then
           gid=$(group_add_next dnscrypt)
