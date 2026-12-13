@@ -136,16 +136,18 @@
 
     - name: Copy sshd hardening config
       ansible.builtin.copy:
-        src: 49-sshd-hardening.conf
+        src: 049-sshd-hardening.conf
         dest: /etc/ssh/sshd_config.d/49-sshd-hardening.conf
+        validate: /usr/sbin/sshd -t -f %s
         owner: root
         group: root
         mode: "0644"
 
     - name: Copy ssh hardening config
       ansible.builtin.copy:
-        src: 49-ssh-hardening.conf
+        src: 049-ssh-hardening.conf
         dest: /etc/ssh/ssh_config.d/49-ssh-hardening.conf
+        validate: /usr/bin/ssh -G -F %s localhost
         owner: root
         group: root
         mode: "0644"
