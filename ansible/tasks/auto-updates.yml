@@ -1,0 +1,91 @@
+---
+# Daily unattended upgrades for Debian (its default origins: security and point
+# releases), Tailscale and Rex, plus any host-specific origins in
+# unattended_upgrades_extra_origins. Other third-party repositories (Proxmox,
+# Docker, cloudflared, ...) stay manual. No automatic reboots.
+- name: Install unattended-upgrades
+  ansible.builtin.apt:
+    name: unattended-upgrades
+    state: present
+  become: true
+
+- name: Enable daily package list updates and unattended upgrades
+  ansible.builtin.copy:
+    dest: /etc/apt/apt.conf.d/20auto-upgrades
+    content: |
+      APT::Periodic::Update-Package-Lists "1";
+      APT::Periodic::Unattended-Upgrade "1";
+    owner: root
+    group: root
+    mode: '0644'
+  become: true
+
+- name: Add Tailscale and Rex to the unattended-upgrades origins
+  ansible.builtin.copy:
+    dest: /etc/apt/apt.conf.d/52unattended-upgrades-local
+    content: |
+      // Managed by Ansible (infra repo). Appends to the Debian defaults in
+      // 50unattended-upgrades.
+      Unattended-Upgrade::Origins-Pattern {
+          "origin=Tailscale,label=Tailscale";
+          "origin=Superlogical,label=Rex";
+      {% for origin in unattended_upgrades_extra_origins | default([]) %}
+          "{{ origin }}";
+      {% endfor %}
+      };
+    owner: root
+    group: root
+    mode: '0644'
+  become: true
+
+# The Rex package leaves running per-user servers on the old binary, since a
+# restart would end their sessions. Restart them once they are idle.
+- name: Install rex-restart-idle
+  ansible.builtin.copy:
+    src: rex-restart-idle.sh
+    dest: /usr/local/sbin/rex-restart-idle
+    owner: root
+    group: root
+    mode: '0755'
+  become: true
+
+- name: Install rex-restart-idle service
+  ansible.builtin.copy:
+    dest: /etc/systemd/system/rex-restart-idle.service
+    content: |
+      [Unit]
+      Description=Restart idle Rex servers that run a replaced binary
+
+      [Service]
+      Type=oneshot
+      ExecStart=/usr/local/sbin/rex-restart-idle
+    owner: root
+    group: root
+    mode: '0644'
+  become: true
+
+- name: Install rex-restart-idle timer
+  ansible.builtin.copy:
+    dest: /etc/systemd/system/rex-restart-idle.timer
+    content: |
+      [Unit]
+      Description=Hourly restart of idle Rex servers that run a replaced binary
+
+      [Timer]
+      OnCalendar=hourly
+      RandomizedDelaySec=5min
+
+      [Install]
+      WantedBy=timers.target
+    owner: root
+    group: root
+    mode: '0644'
+  become: true
+
+- name: Enable rex-restart-idle timer
+  ansible.builtin.systemd:
+    name: rex-restart-idle.timer
+    enabled: true
+    state: started
+    daemon_reload: true
+  become: true

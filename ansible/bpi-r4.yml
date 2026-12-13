@@ -123,3 +123,56 @@
         path: /etc/dropbear/authorized_keys
         manage_dir: false
         state: present
+
+    # OpenWrt has no Rex package. rex-update installs the newest snapshot build
+    # daily (once a day, to limit SD card writes) and, hourly, restarts the
+    # server once it has no sessions or clients.
+    - name: Install Rex init script
+      ansible.builtin.copy:
+        src: rex.init
+        dest: /etc/init.d/rex
+        owner: root
+        group: root
+        mode: '0755'
+
+    - name: Install rex-update
+      ansible.builtin.copy:
+        src: rex-update.sh
+        dest: /usr/sbin/rex-update
+        owner: root
+        group: root
+        mode: '0755'
+
+    - name: Install Rex if it is missing
+      ansible.builtin.command: /usr/sbin/rex-update snapshot
+      args:
+        creates: /usr/bin/rex
+
+    - name: Enable and start service rex
+      community.general.openwrt_init:
+        name: rex
+        enabled: true
+        state: started
+
+    - name: Update Rex daily
+      ansible.builtin.cron:
+        name: rex-update
+        hour: '4'
+        minute: '37'
+        job: /usr/sbin/rex-update snapshot >/dev/null 2>&1
+
+    - name: Restart an idle Rex server on a replaced binary hourly
+      ansible.builtin.cron:
+        name: rex-restart-idle
+        minute: '7'
+        job: /usr/sbin/rex-update --restart-only >/dev/null 2>&1
+
+    - name: Keep Rex across sysupgrades
+      ansible.builtin.lineinfile:
+        path: /etc/sysupgrade.conf
+        line: "{{ item }}"
+      loop:
+        - /usr/bin/rex
+        - /usr/sbin/rex-update
+        - /etc/init.d/rex
+        - /etc/rex/

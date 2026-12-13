@@ -58,6 +58,14 @@
             max-file: "3"
 
   tasks:
+    - name: Unattended upgrades and idle Rex restarts
+      ansible.builtin.import_tasks: tasks/auto-updates.yml
+      vars:
+        # Raspberry Pi OS rebuilds some Debian packages (openssl, for one), so
+        # their security fixes come from this repository, not Debian-Security.
+        unattended_upgrades_extra_origins:
+          - origin=Raspberry Pi Foundation,label=Raspberry Pi Foundation
+
     - name: Install sops for environment file decryption
       ansible.builtin.get_url:
         url: "https://github.com/getsops/sops/releases/download/v3.13.2/sops-v3.13.2.linux.{{ 'arm64' if ansible_facts.architecture == 'aarch64' else 'amd64' }}"

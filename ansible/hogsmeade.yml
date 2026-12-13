@@ -171,6 +171,9 @@
       ansible.builtin.import_tasks: tasks/proxmox-tasks.yml
       become: true
 
+    - name: Unattended upgrades and idle Rex restarts
+      ansible.builtin.import_tasks: tasks/auto-updates.yml
+
     - name: Install sops for environment file decryption
       ansible.builtin.get_url:
         url: "https://github.com/getsops/sops/releases/download/v3.13.2/sops-v3.13.2.linux.{{ 'arm64' if ansible_facts.architecture == 'aarch64' else 'amd64' }}"
