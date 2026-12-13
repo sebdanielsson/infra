@@ -14,6 +14,16 @@
         "ARCANE_LIFECYCLE_DEFAULT_RUNNER_IMAGE=(?<depName>[^\\s:@]+):(?<currentValue>[^\\s@]+)"
       ],
       "datasourceTemplate": "docker"
+    },
+    {
+      "customType": "regex",
+      "description": "Tool versions pinned as Ansible variables with a '# renovate:' comment on the line above, such as sops_version in group_vars/all.yml.",
+      "managerFilePatterns": [
+        "/^ansible/group_vars/[^/]+\\.ya?ml$/"
+      ],
+      "matchStrings": [
+        "# renovate: datasource=(?<datasource>[a-z-.]+?) depName=(?<depName>[^\\s]+?)(?: versioning=(?<versioning>[^\\s]+?))?(?: extractVersion=(?<extractVersion>[^\\s]+?))?\\s+[a-z0-9_]+_version\\s*:\\s*[\"']?(?<currentValue>[^\"'\\s]+)[\"']?"
+      ]
     }
   ],
   "packageRules": [

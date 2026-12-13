@@ -45,10 +45,18 @@ jobs:
           path: "sebdanielsson.infra"
 
       - name: Setup sops
+        env:
+          # Keep in step with sops_version in ansible/group_vars/all.yml.
+          # renovate: datasource=github-releases depName=getsops/sops extractVersion=^v(?<version>.+)$
+          SOPS_VERSION: "3.13.3"
         run: |
-          sudo curl -fsSL -o /usr/local/bin/sops "https://github.com/getsops/sops/releases/download/v3.13.2/sops-v3.13.2.linux.arm64"
-          echo "78abf2e15c86250a1553ae6f53aba96be6b2a8126f160b1534959add3467ad76  /usr/local/bin/sops" | sha256sum -c -
-          sudo chmod +x /usr/local/bin/sops
+          base="https://github.com/getsops/sops/releases/download/v${SOPS_VERSION}"
+          cd "$RUNNER_TEMP"
+          curl -fsSLO "$base/sops-v${SOPS_VERSION}.linux.arm64"
+          curl -fsSLO "$base/sops-v${SOPS_VERSION}.checksums.txt"
+          sha256sum -c --ignore-missing "sops-v${SOPS_VERSION}.checksums.txt"
+          sudo install -m 0755 "sops-v${SOPS_VERSION}.linux.arm64" /usr/local/bin/sops
+          sops --version
 
       - name: Setup Python
         uses: actions/setup-python@v7.1.0

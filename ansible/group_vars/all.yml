@@ -1,0 +1,5 @@
+---
+# sops on the hosts decrypts the .env.*.sops files. Keep it in step with
+# SOPS_VERSION in .github/workflows/run-playbook.yml; Renovate bumps both.
+# renovate: datasource=github-releases depName=getsops/sops extractVersion=^v(?<version>.+)$
+sops_version: "3.13.3"
