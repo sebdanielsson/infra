@@ -108,14 +108,58 @@
         path: /etc/config/https-dns-proxy
         state: absent
 
+    # The package runs dnscrypt-proxy as root. Run it as its own user instead:
+    # it listens on an unprivileged port and writes only to its cache dir.
+    - name: Create the dnscrypt user
+      ansible.builtin.shell: |
+        set -eu
+        . /lib/functions.sh
+        if ! user_exists dnscrypt; then
+          gid=$(group_add_next dnscrypt)
+          user_add dnscrypt "$gid" "$gid" dnscrypt /var/empty /bin/false
+          echo "Created user dnscrypt"
+        fi
+      register: dnscrypt_user
+      changed_when: "'Created user dnscrypt' in dnscrypt_user.stdout"
+      notify: Restart dnscrypt-proxy
+
+    - name: Create the dnscrypt-proxy cache directory
+      ansible.builtin.file:
+        path: /etc/dnscrypt-proxy2/cache
+        state: directory
+        owner: dnscrypt
+        group: dnscrypt
+        mode: '0750'
+
+    - name: Remove resolver lists cached outside the cache directory
+      ansible.builtin.file:
+        path: "/etc/dnscrypt-proxy2/{{ item }}"
+        state: absent
+      loop:
+        - public-resolvers.md
+        - public-resolvers.md.minisig
+        - relays.md
+        - relays.md.minisig
+
     - name: Configure dnscrypt-proxy
       ansible.builtin.copy:
         src: dnscrypt-proxy.toml
         dest: /etc/dnscrypt-proxy2/dnscrypt-proxy.toml
         owner: root
-        group: root
-        mode: '0600'
+        group: dnscrypt
+        mode: '0640'
       notify: Restart dnscrypt-proxy
+
+    - name: Raise UDP buffer limits for QUIC (dnscrypt-proxy HTTP/3)
+      ansible.builtin.copy:
+        src: sysctl-quic.conf
+        dest: /etc/sysctl.d/90-quic.conf
+        owner: root
+        group: root
+        mode: '0644'
+      notify:
+        - Apply QUIC sysctl
+        - Restart dnscrypt-proxy
 
     # Runs after "Install packages" (state: latest), which would put the
     # package's own init script back on an upgrade.
