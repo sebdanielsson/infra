@@ -2,7 +2,7 @@
 services:
   app:
     container_name: arcane
-    image: ghcr.io/getarcaneapp/manager:v3.4.1
+    image: ghcr.io/getarcaneapp/manager:v3.4.2
     networks:
       - arcane
     ports:
